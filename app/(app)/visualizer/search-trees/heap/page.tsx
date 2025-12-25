@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useHeap } from "@/hooks/use-heap"
 import { HeapDisplay } from "@/components/visualizer/search-trees/heap/heap-display"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -8,12 +8,16 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Plus, Trash2, ArrowBigDown, ArrowUpIcon, Binary } from "lucide-react"
+import { Plus, Trash2, ArrowBigDown, Binary } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export default function HeapPage() {
     const { heap, insert, deleteRoot, clear, highlightedIndices, isAnimating, logs } = useHeap()
     const [val, setVal] = useState("")
+    const [isMounted, setIsMounted] = useState(false)
+    useEffect(() => { setIsMounted(true) }, [])
+
+    if (!isMounted) return null
 
     const handleInsert = (e: React.FormEvent) => {
         e.preventDefault()
@@ -34,11 +38,11 @@ export default function HeapPage() {
             <Tabs defaultValue="visualizer" className="space-y-6">
                 <TabsList className="grid w-full grid-cols-2">
                     <TabsTrigger value="visualizer">Visualizer</TabsTrigger>
-                    <TabsTrigger value="info">Information</TabsTrigger>
+                    <TabsTrigger value="info">Info</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="visualizer" className="space-y-6">
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch mt-6">
                         <div className="lg:col-span-4 flex flex-col gap-6">
                             <Card>
                                 <CardHeader>
@@ -72,24 +76,26 @@ export default function HeapPage() {
                                 </CardContent>
                             </Card>
 
-                            <Card className="flex-1 overflow-hidden flex flex-col">
-                                <CardHeader>
+                            <Card className="flex-1 overflow-hidden flex flex-col min-h-[200px]">
+                                <CardHeader className="py-3 items-center border-b bg-muted/10">
                                     <CardTitle className="text-sm font-medium">Heapification Log</CardTitle>
                                 </CardHeader>
-                                <CardContent className="flex-1 bg-muted/30 m-6 rounded-lg p-3 font-mono text-xs overflow-y-auto space-y-1">
-                                    {logs.map((log, i) => (
-                                        <div key={i} className="border-l-2 border-primary/50 pl-2 py-0.5 text-muted-foreground">
-                                            {log}
-                                        </div>
-                                    ))}
-                                    {logs.length === 0 && <span className="text-muted-foreground">Insert data to see heap logic.</span>}
+                                <CardContent className="flex-1 p-4 overflow-y-auto space-y-2">
+                                    <div className="bg-muted/30 rounded-lg p-3 font-mono text-xs space-y-1 h-[150px]">
+                                        {logs.map((log, i) => (
+                                            <div key={i} className="border-l-2 border-primary/50 pl-2 py-0.5 text-muted-foreground">
+                                                {log}
+                                            </div>
+                                        ))}
+                                        {logs.length === 0 && <span className="text-muted-foreground">Insert data to see heap logic.</span>}
+                                    </div>
                                 </CardContent>
                             </Card>
                         </div>
 
                         <div className="lg:col-span-8 flex flex-col gap-6">
                             {/* Array View */}
-                            <Card>
+                            <Card className="min-h-[140px]">
                                 <CardHeader className="pb-2">
                                     <CardTitle className="text-sm font-medium flex items-center gap-2">
                                         <Binary className="h-4 w-4" /> Array Representation
@@ -125,29 +131,29 @@ export default function HeapPage() {
                 </TabsContent>
 
                 <TabsContent value="info">
-                    <div className="bg-card border rounded-xl p-8 prose prose-invert max-w-none">
-                        <h3 className="text-xl font-bold">What is a Heap?</h3>
+                    <div className="bg-card border rounded-xl p-8 prose prose-invert max-w-none mt-6">
+                        <h3 className="text-xl font-bold font-bold font-bold">What is a Heap?</h3>
                         <p>
-                            A **Heap** is a specialized tree-based data structure which is a complete binary tree that satisfies the heap property. In a **Max-Heap**, for any given node I, the value of I is greater than or equal to the values of its children.
+                            A <span className="font-bold">Heap</span> is a specialized tree-based data structure which is a complete binary tree that satisfies the heap property. In a <span className="font-bold">Max-Heap</span>, for any given node I, the value of I is greater than or equal to the values of its children.
                         </p>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 my-6">
                             <div className="bg-muted/50 p-6 rounded-xl border border-primary/10">
                                 <h4 className="font-bold text-primary mb-2">Array Logic</h4>
                                 <p className="text-sm">
-                                    Heaps are typically stored in an array to save space. For a node at index **i**:
+                                    Heaps are typically stored in an array to save space. For a node at index <span className="font-bold">i</span>:
                                 </p>
                                 <ul className="list-disc pl-4 space-y-1 text-xs">
-                                    <li>**Parent:** `(i - 1) / 2`</li>
-                                    <li>**Left Child:** `2 * i + 1`</li>
-                                    <li>**Right Child:** `2 * i + 2`</li>
+                                    <li><span className="font-bold">Parent:</span> (i - 1) / 2</li>
+                                    <li><span className="font-bold">Left Child:</span> 2 * i + 1</li>
+                                    <li><span className="font-bold">Right Child:</span> 2 * i + 2</li>
                                 </ul>
                             </div>
                             <div className="bg-muted/50 p-6 rounded-xl border border-primary/10">
                                 <h4 className="font-bold text-primary mb-2">Performance</h4>
-                                <ul className="list-disc pl-4 space-y-2 text-sm">
-                                    <li>**Insert:** O(log N)</li>
-                                    <li>**Delete Max:** O(log N)</li>
-                                    <li>**Heap Sort:** O(N log N)</li>
+                                <ul className="space-y-2 text-sm text-slate-300">
+                                    <li><span className="font-bold">Insert:</span> O(log N)</li>
+                                    <li><span className="font-bold">Delete Max:</span> O(log N)</li>
+                                    <li><span className="font-bold">Heap Sort:</span> O(N log N)</li>
                                 </ul>
                             </div>
                         </div>

@@ -194,8 +194,6 @@ const unit4: Project[] = [
     description: "Comparison-based sorting using heaps",
   },
 ]
-const unit5: Project[] = []
-
 export function AppSidebar() {
   return (
     <Sidebar>
@@ -222,10 +220,6 @@ export function AppSidebar() {
         <NavProjects
           title="Unit 4 (Search Trees)"
           projects={unit4}
-        />
-        <NavProjects
-          title="Unit 5 (FILE ORGANIZATION)"
-          projects={unit5}
         />
       </SidebarContent>
       <SidebarRail />

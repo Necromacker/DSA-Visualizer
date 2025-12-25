@@ -15,118 +15,117 @@ export interface AVLNode {
 
 let nodeIdCounter = 0
 
+// Pure recursive function for insertion to keep state updates predictable
+const performInsertion = (
+  node: AVLNode | null,
+  value: number,
+  onRotation: (msg: string) => void
+): AVLNode => {
+  if (!node) {
+    return {
+      id: `avl-${nodeIdCounter++}`,
+      value,
+      left: null,
+      right: null,
+      height: 1,
+      balanceFactor: 0
+    }
+  }
+
+  const getHeight = (n: AVLNode | null): number => (n ? n.height : 0)
+  const getBF = (n: AVLNode | null): number => n ? getHeight(n.left) - getHeight(n.right) : 0
+
+  const updateProps = (n: AVLNode): AVLNode => {
+    const lH = getHeight(n.left)
+    const rH = getHeight(n.right)
+    return {
+      ...n,
+      height: Math.max(lH, rH) + 1,
+      balanceFactor: lH - rH
+    }
+  }
+
+  const rotateR = (y: AVLNode): AVLNode => {
+    const x = y.left!
+    const T2 = x.right
+    onRotation(`Right Rotation at ${y.value}`)
+    const newY = updateProps({ ...y, left: T2 })
+    return updateProps({ ...x, right: newY })
+  }
+
+  const rotateL = (x: AVLNode): AVLNode => {
+    const y = x.right!
+    const T2 = y.left
+    onRotation(`Left Rotation at ${x.value}`)
+    const newX = updateProps({ ...x, right: T2 })
+    return updateProps({ ...y, left: newX })
+  }
+
+  let nextNode: AVLNode
+  if (value < node.value) {
+    nextNode = { ...node, left: performInsertion(node.left, value, onRotation) }
+  } else if (value > node.value) {
+    nextNode = { ...node, right: performInsertion(node.right, value, onRotation) }
+  } else {
+    return node
+  }
+
+  const updated = updateProps(nextNode)
+  const bf = getBF(updated)
+
+  // LL
+  if (bf > 1 && value < (updated.left?.value ?? 0)) return rotateR(updated)
+  // RR
+  if (bf < -1 && value > (updated.right?.value ?? 0)) return rotateL(updated)
+  // LR
+  if (bf > 1 && value > (updated.left?.value ?? 0)) {
+    onRotation(`LR: Left at ${updated.left!.value}, then Right at ${updated.value}`)
+    return rotateR({ ...updated, left: rotateL(updated.left!) })
+  }
+  // RL
+  if (bf < -1 && value < (updated.right?.value ?? 0)) {
+    onRotation(`RL: Right at ${updated.right!.value}, then Left at ${updated.value}`)
+    return rotateL({ ...updated, right: rotateR(updated.right!) })
+  }
+
+  return updated
+}
+
 export function useAVLTree() {
   const [tree, setTree] = useState<AVLNode | null>(null)
   const [isAnimating, setIsAnimating] = useState(false)
   const [rotationMessage, setRotationMessage] = useState<string | null>(null)
+  const [rotationHistory, setRotationHistory] = useState<string[]>([])
   const [highlightedNodes, setHighlightedNodes] = useState<string[]>([])
-
-  const getHeight = (node: AVLNode | null): number => (node ? node.height : 0)
-  const getBalanceFactor = (node: AVLNode | null): number =>
-    node ? getHeight(node.left) - getHeight(node.right) : 0
-
-  const updateNodeProperties = (node: AVLNode): AVLNode => {
-    const leftHeight = getHeight(node.left)
-    const rightHeight = getHeight(node.right)
-    return {
-      ...node,
-      height: Math.max(leftHeight, rightHeight) + 1,
-      balanceFactor: leftHeight - rightHeight
-    }
-  }
-
-  const rotateRight = (y: AVLNode): AVLNode => {
-    const x = y.left!
-    const T2 = x.right
-
-    const newX = { ...x, right: updateNodeProperties({ ...y, left: T2 }) }
-    return updateNodeProperties(newX)
-  }
-
-  const rotateLeft = (x: AVLNode): AVLNode => {
-    const y = x.right!
-    const T2 = y.left
-
-    const newY = { ...y, left: updateNodeProperties({ ...x, right: T2 }) }
-    return updateNodeProperties(newY)
-  }
-
-  const balance = (node: AVLNode, value: number): AVLNode => {
-    const bf = getBalanceFactor(node)
-
-    // Left Left Case
-    if (bf > 1 && value < (node.left?.value ?? 0)) {
-      setRotationMessage("LL Rotation")
-      return rotateRight(node)
-    }
-
-    // Right Right Case
-    if (bf < -1 && value > (node.right?.value ?? 0)) {
-      setRotationMessage("RR Rotation")
-      return rotateLeft(node)
-    }
-
-    // Left Right Case
-    if (bf > 1 && value > (node.left?.value ?? 0)) {
-      setRotationMessage("LR Rotation")
-      const newNode = { ...node, left: rotateLeft(node.left!) }
-      return rotateRight(newNode)
-    }
-
-    // Right Left Case
-    if (bf < -1 && value < (node.right?.value ?? 0)) {
-      setRotationMessage("RL Rotation")
-      const newNode = { ...node, right: rotateRight(node.right!) }
-      return rotateLeft(newNode)
-    }
-
-    return node
-  }
-
-  const insertNode = (node: AVLNode | null, value: number): AVLNode => {
-    if (!node) {
-      return {
-        id: `avl-${nodeIdCounter++}`,
-        value,
-        left: null,
-        right: null,
-        height: 1,
-        balanceFactor: 0
-      }
-    }
-
-    let newNode: AVLNode
-    if (value < node.value) {
-      newNode = { ...node, left: insertNode(node.left, value) }
-    } else if (value > node.value) {
-      newNode = { ...node, right: insertNode(node.right, value) }
-    } else {
-      return node // Duplicate values not allowed
-    }
-
-    const updatedNode = updateNodeProperties(newNode)
-    return balance(updatedNode, value)
-  }
 
   const insert = useCallback(async (value: number) => {
     if (isNaN(value)) return
     setIsAnimating(true)
-    setRotationMessage(null)
 
-    // Simulate thinking/traversal time if needed
-    await new Promise(resolve => setTimeout(resolve, 300))
+    // We'll collect rotations in a local array and apply them at once
+    const rotations: string[] = []
+    const handleRotation = (msg: string) => {
+      rotations.push(msg)
+    }
 
-    setTree(prev => insertNode(prev, value))
+    const newTree = performInsertion(tree, value, handleRotation)
+
+    setTree(newTree)
+    if (rotations.length > 0) {
+      setRotationMessage(rotations[rotations.length - 1])
+      setRotationHistory(prev => [...rotations.reverse(), ...prev].slice(0, 10))
+    }
 
     setTimeout(() => {
       setIsAnimating(false)
       setRotationMessage(null)
     }, 1000)
-  }, [])
+  }, [tree])
 
   const clear = useCallback(() => {
     setTree(null)
     setRotationMessage(null)
+    setRotationHistory([])
     setHighlightedNodes([])
   }, [])
 
@@ -134,6 +133,7 @@ export function useAVLTree() {
     tree,
     isAnimating,
     rotationMessage,
+    rotationHistory,
     highlightedNodes,
     insert,
     clear

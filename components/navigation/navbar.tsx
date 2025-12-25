@@ -77,16 +77,6 @@ const featureList: FeatureProps[] = [
     url: "/visualizer/stack-applications"
   },
   {
-    title: "Message Queue",
-    description: "Learn how to use a message queue to simulate a producer-consumer system.",
-    url: "/visualizer/queue-applications"
-  },
-  {
-    title: "Polynomial Multiplication",
-    description: "Learn how to multiply polynomials using a stack.",
-    url: "/visualizer/polynomial"
-  },
-  {
     title: "Huffman Coding",
     description: "Learn how to encode and decode messages using a Huffman tree.",
     url: "/visualizer/huffman"

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useBTree } from "@/hooks/use-b-tree"
 import { BTreeDisplay } from "@/components/visualizer/search-trees/b-tree/b-tree-display"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -15,6 +15,10 @@ export default function BTreePage() {
     const [order, setOrder] = useState(3)
     const { tree, insert, clear, isAnimating, logs } = useBTree(order)
     const [val, setVal] = useState("")
+    const [isMounted, setIsMounted] = useState(false)
+    useEffect(() => { setIsMounted(true) }, [])
+
+    if (!isMounted) return null
 
     const handleInsert = (e: React.FormEvent) => {
         e.preventDefault()
@@ -35,7 +39,7 @@ export default function BTreePage() {
             <Tabs defaultValue="visualizer" className="space-y-6">
                 <TabsList className="grid w-full grid-cols-2">
                     <TabsTrigger value="visualizer">Visualizer</TabsTrigger>
-                    <TabsTrigger value="info">Information</TabsTrigger>
+                    <TabsTrigger value="info">Info</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="visualizer" className="space-y-6">
@@ -105,25 +109,25 @@ export default function BTreePage() {
                 </TabsContent>
 
                 <TabsContent value="info">
-                    <div className="bg-card border rounded-xl p-8 prose prose-invert max-w-none">
-                        <h3 className="text-xl font-bold">What is a B-Tree?</h3>
+                    <div className="bg-card border rounded-xl p-8 prose prose-invert max-w-none mt-6">
+                        <h3 className="text-xl font-bold font-bold font-bold">What is a B-Tree?</h3>
                         <p>
-                            A **B-Tree** is a self-balancing tree data structure that maintains sorted data and allows searches, sequential access, insertions, and deletions in logarithmic time. It is optimized for systems that read and write large blocks of data, such as databases and file systems.
+                            A <span className="font-bold">B-Tree</span> is a self-balancing tree data structure that maintains sorted data and allows searches, sequential access, insertions, and deletions in logarithmic time. It is optimized for systems that read and write large blocks of data, such as databases and file systems.
                         </p>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 my-6">
                             <div className="bg-muted/50 p-6 rounded-xl border border-primary/10">
                                 <h4 className="font-bold text-primary mb-2">Properties</h4>
-                                <ul className="list-disc pl-4 space-y-2 text-sm">
-                                    <li>Every node has at most `m` children.</li>
-                                    <li>Every non-leaf node (except root) has at least `⌈m/2⌉` children.</li>
+                                <ul className="space-y-2 text-sm">
+                                    <li>Every node has at most <span className="font-bold">m</span> children.</li>
+                                    <li>Every non-leaf node (except root) has at least <span className="font-bold">⌈m/2⌉</span> children.</li>
                                     <li>The root has at least two children if it is not a leaf node.</li>
                                     <li>All leaves appear in the same level.</li>
                                 </ul>
                             </div>
                             <div className="bg-muted/50 p-6 rounded-xl border border-primary/10">
                                 <h4 className="font-bold text-primary mb-2">Overflow Management</h4>
-                                <p className="text-sm">
-                                    When a node reaches `m-1` keys, it is considered full. Upon the next insertion, it splits into two nodes, and the middle key is "promoted" to the parent node.
+                                <p className="text-sm text-slate-300">
+                                    When a node reaches <span className="font-bold">m-1</span> keys, it is considered full. Upon the next insertion, it splits into two nodes, and the middle key is promoted to the parent node.
                                 </p>
                             </div>
                         </div>

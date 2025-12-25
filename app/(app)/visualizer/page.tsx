@@ -179,10 +179,7 @@ const units = [
       },
     ]
   },
-  {
-    title: "Unit 5 (FILE ORGANIZATION)",
-    items: []
-  },
+
 ]
 
 export default function HomePage() {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useRef } from "react"
 
 export function useHeap() {
   const [heap, setHeap] = useState<number[]>([])
@@ -8,64 +8,76 @@ export function useHeap() {
   const [isAnimating, setIsAnimating] = useState(false)
   const [logs, setLogs] = useState<string[]>([])
 
+  // Use a ref to track the current state for the async operations
+  // to avoid closure staleness and help with StrictMode in some cases
+  const heapRef = useRef<number[]>([])
+  heapRef.current = heap
+
   const addLog = (msg: string) => {
-    setLogs(prev => [msg, ...prev.logs].slice(0, 10))
+    setLogs(prev => {
+      // Simple check to avoid exact duplicate log messages if triggered twice rapidly
+      if (prev.length > 0 && prev[0] === msg) return prev;
+      return [msg, ...prev].slice(0, 10);
+    })
   }
 
-  const wait = (ms: number = 500) => new Promise(resolve => setTimeout(resolve, ms))
+  const wait = (ms: number = 300) => new Promise(resolve => setTimeout(resolve, ms))
 
   const insert = useCallback(async (val: number) => {
     if (isNaN(val)) return
+    if (isAnimating) return // Lock
+
     setIsAnimating(true)
 
-    let newHeap = [...heap, val]
-    let currentIdx = newHeap.length - 1
-    setHeap(newHeap)
-    addLog(`Inserted ${val} at index ${currentIdx}`)
+    let currentHeap = [...heapRef.current, val]
+    let currentIdx = currentHeap.length - 1
+
+    setHeap([...currentHeap])
+    addLog(`Inserted ${val} (New Node)`)
     await wait()
 
     // Bubble up
     while (currentIdx > 0) {
       let parentIdx = Math.floor((currentIdx - 1) / 2)
       setHighlightedIndices([currentIdx, parentIdx])
-      addLog(`Comparing child ${newHeap[currentIdx]} with parent ${newHeap[parentIdx]}`)
-      await wait()
 
-      if (newHeap[currentIdx] > newHeap[parentIdx]) {
-        addLog(`Swapping ${newHeap[currentIdx]} and ${newHeap[parentIdx]}`)
-        let temp = newHeap[currentIdx]
-        newHeap[currentIdx] = newHeap[parentIdx]
-        newHeap[parentIdx] = temp
-        setHeap([...newHeap])
+      if (currentHeap[currentIdx] > currentHeap[parentIdx]) {
+        addLog(`Swap: child ${currentHeap[currentIdx]} > parent ${currentHeap[parentIdx]}`)
+        let temp = currentHeap[currentIdx]
+        currentHeap[currentIdx] = currentHeap[parentIdx]
+        currentHeap[parentIdx] = temp
+
+        setHeap([...currentHeap])
         currentIdx = parentIdx
         await wait()
       } else {
+        addLog(`Position OK: ${currentHeap[currentIdx]} <= parent ${currentHeap[parentIdx]}`)
         break
       }
     }
 
     setHighlightedIndices([])
     setIsAnimating(false)
-  }, [heap])
+  }, [isAnimating])
 
   const deleteRoot = useCallback(async () => {
-    if (heap.length === 0) return
+    if (heapRef.current.length === 0 || isAnimating) return
     setIsAnimating(true)
 
-    let newHeap = [...heap]
-    const rootVal = newHeap[0]
+    let currentHeap = [...heapRef.current]
+    const rootVal = currentHeap[0]
     addLog(`Extracting Max: ${rootVal}`)
 
-    if (newHeap.length === 1) {
+    if (currentHeap.length === 1) {
       setHeap([])
       setIsAnimating(false)
       return
     }
 
-    const lastVal = newHeap.pop()!
-    newHeap[0] = lastVal
-    setHeap([...newHeap])
-    addLog(`Moved ${lastVal} to root. Starting heapify...`)
+    const lastVal = currentHeap.pop()!
+    currentHeap[0] = lastVal
+    setHeap([...currentHeap])
+    addLog(`Relocated ${lastVal} to root. Heapifying...`)
     await wait()
 
     // Sift down
@@ -75,36 +87,38 @@ export function useHeap() {
       let right = 2 * currentIdx + 2
       let largest = currentIdx
 
-      if (left < newHeap.length) {
+      if (left < currentHeap.length) {
         setHighlightedIndices([currentIdx, left])
-        if (newHeap[left] > newHeap[largest]) {
+        if (currentHeap[left] > currentHeap[largest]) {
           largest = left
         }
       }
 
-      if (right < newHeap.length) {
+      if (right < currentHeap.length) {
         setHighlightedIndices(prev => [...prev, right])
-        if (newHeap[right] > newHeap[largest]) {
+        if (currentHeap[right] > currentHeap[largest]) {
           largest = right
         }
       }
 
       if (largest !== currentIdx) {
-        addLog(`Swapping ${newHeap[currentIdx]} with ${newHeap[largest]}`)
-        let temp = newHeap[currentIdx]
-        newHeap[currentIdx] = newHeap[largest]
-        newHeap[largest] = temp
-        setHeap([...newHeap])
+        addLog(`Swap: ${currentHeap[currentIdx]} < ${currentHeap[largest]}`)
+        let temp = currentHeap[currentIdx]
+        currentHeap[currentIdx] = currentHeap[largest]
+        currentHeap[largest] = temp
+
+        setHeap([...currentHeap])
         currentIdx = largest
         await wait()
       } else {
+        addLog(`Root satisfies heap property. Done.`)
         break
       }
     }
 
     setHighlightedIndices([])
     setIsAnimating(false)
-  }, [heap])
+  }, [isAnimating])
 
   const clear = useCallback(() => {
     setHeap([])

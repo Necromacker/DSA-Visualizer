@@ -40,7 +40,7 @@ export function BPlusTreeDisplay({ tree }: BPlusTreeDisplayProps) {
                 reactFlowInstance.fitView({
                     padding: 0.2,
                     duration: 400,
-                    maxZoom: 1.5,
+                    maxZoom: 1.2,
                 })
             }, 50)
         }
@@ -64,9 +64,9 @@ export function BPlusTreeDisplay({ tree }: BPlusTreeDisplayProps) {
             level: number = 0,
             parentId?: string
         ) => {
-            const baseSpacing = 200
-            const spacing = Math.pow(2.2, Math.max(0, 3 - level)) * baseSpacing
-            const verticalSpacing = 150
+            const baseSpacing = 120 // Reduced from 200
+            const spacing = Math.pow(2.0, Math.max(0, 3 - level)) * baseSpacing // Reduced multiplier
+            const verticalSpacing = 100 // Reduced from 150
 
             newNodes.push({
                 id: node.id,
@@ -88,7 +88,7 @@ export function BPlusTreeDisplay({ tree }: BPlusTreeDisplayProps) {
                     id: `${parentId}->${node.id}`,
                     source: parentId,
                     target: node.id,
-                    style: { stroke: 'hsl(var(--primary))', strokeWidth: 2, opacity: 0.3 },
+                    style: { stroke: 'hsl(var(--primary))', strokeWidth: 1.5, opacity: 0.3 }, // Reduced strokeWidth
                 })
             }
 
@@ -117,7 +117,7 @@ export function BPlusTreeDisplay({ tree }: BPlusTreeDisplayProps) {
                 target: leafNodes[i + 1].id,
                 type: 'smoothstep',
                 animated: true,
-                style: { stroke: '#10b981', strokeWidth: 2, strokeDasharray: '5,5' },
+                style: { stroke: '#10b981', strokeWidth: 1.5, strokeDasharray: '4,4' }, // Reduced strokeWidth
                 markerEnd: {
                     type: MarkerType.ArrowClosed,
                     color: '#10b981',

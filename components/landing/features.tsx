@@ -50,18 +50,6 @@ const features = [
     url: "/visualizer/stack-applications"
   },
   {
-    title: "Message Queue System",
-    description: "Use a message queue to simulate a producer-consumer system. Visualize message flow and queue operations.",
-    image: "/ds-mq.png",
-    url: "/visualizer/queue-applications"
-  },
-  {
-    title: "Polynomial Multiplication",
-    description: "See polynomial multiplication in action using linked list representation. Follow term-by-term multiplication steps.",
-    image: "/ds-polynomial-multiplication.png",
-    url: "/visualizer/polynomial"
-  },
-  {
     title: "Huffman Coding",
     description: "Huffman coding is a popular data compression technique that creates variable-length prefix codes based on the frequency of characters in the input text.",
     image: "/ds-huffman.png",

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useBPlusTree } from "@/hooks/use-b-plus-tree"
 import { BPlusTreeDisplay } from "@/components/visualizer/search-trees/b-plus-tree/b-plus-tree-display"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -15,6 +15,10 @@ export default function BPlusTreePage() {
     const [order, setOrder] = useState(3)
     const { tree, insert, clear, isAnimating, logs } = useBPlusTree(order)
     const [val, setVal] = useState("")
+    const [isMounted, setIsMounted] = useState(false)
+    useEffect(() => { setIsMounted(true) }, [])
+
+    if (!isMounted) return null
 
     const handleInsert = (e: React.FormEvent) => {
         e.preventDefault()
@@ -35,7 +39,7 @@ export default function BPlusTreePage() {
             <Tabs defaultValue="visualizer" className="space-y-6">
                 <TabsList className="grid w-full grid-cols-2">
                     <TabsTrigger value="visualizer">Visualizer</TabsTrigger>
-                    <TabsTrigger value="info">Information</TabsTrigger>
+                    <TabsTrigger value="info">Info</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="visualizer" className="space-y-6">
@@ -107,22 +111,22 @@ export default function BPlusTreePage() {
                 </TabsContent>
 
                 <TabsContent value="info">
-                    <div className="bg-card border rounded-xl p-8 prose prose-invert max-w-none">
-                        <h3 className="text-xl font-bold font-bold">B-Tree vs B+ Tree</h3>
+                    <div className="bg-card border rounded-xl p-8 prose prose-invert max-w-none mt-6">
+                        <h3 className="text-xl font-bold font-bold font-bold">B-Tree vs B+ Tree</h3>
                         <p>
-                            While similar to B-Trees, **B+ Trees** have two critical differences:
+                            While similar to B-Trees, <span className="font-bold">B+ Trees</span> have two critical differences:
                         </p>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 my-6">
                             <div className="bg-muted/50 p-6 rounded-xl border border-primary/10">
                                 <h4 className="font-bold text-primary mb-2">Internal Nodes</h4>
                                 <p className="text-sm">
-                                    In a B+ Tree, internal nodes **do not store data**. They only store keys that act as "routers" to direct the search to the correct leaf node.
+                                    In a B+ Tree, internal nodes <span className="font-bold">do not store data</span>. They only store keys that act as "routers" to direct the search to the correct leaf node.
                                 </p>
                             </div>
                             <div className="bg-muted/50 p-6 rounded-xl border border-emerald-500/20">
                                 <h4 className="font-bold text-emerald-500 mb-2">Leaf Node Linking</h4>
                                 <p className="text-sm">
-                                    All actual data records are stored in the leaf nodes. These leaves are linked together in a **linked list**, allowing for extremely fast range queries and sequential scans.
+                                    All actual data records are stored in the leaf nodes. These leaves are linked together in a <span className="font-bold">linked list</span>, allowing for extremely fast range queries and sequential scans.
                                 </p>
                             </div>
                         </div>

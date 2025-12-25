@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useTrie } from "@/hooks/use-trie"
 import { TrieDisplay } from "@/components/visualizer/search-trees/trie/trie-display"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -14,6 +14,10 @@ export default function TriePage() {
     const { root, insert, search, clear, highlightedPath, isAnimating } = useTrie()
     const [word, setWord] = useState("")
     const [searchStatus, setSearchStatus] = useState<string | null>(null)
+    const [isMounted, setIsMounted] = useState(false)
+    useEffect(() => { setIsMounted(true) }, [])
+
+    if (!isMounted) return null
 
     const handleInsert = async (e: React.FormEvent) => {
         e.preventDefault()
@@ -41,17 +45,17 @@ export default function TriePage() {
             <Tabs defaultValue="visualizer" className="space-y-6">
                 <TabsList className="grid w-full grid-cols-2">
                     <TabsTrigger value="visualizer">Visualizer</TabsTrigger>
-                    <TabsTrigger value="info">Information</TabsTrigger>
+                    <TabsTrigger value="info">Info</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="visualizer" className="space-y-6">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                         <div className="lg:col-span-4 flex flex-col gap-6">
-                            <Card>
+                            <Card className="h-full">
                                 <CardHeader>
                                     <CardTitle className="text-sm font-medium">Dictionary Controls</CardTitle>
                                 </CardHeader>
-                                <CardContent className="space-y-4">
+                                <CardContent className="space-y-6">
                                     <div className="space-y-2">
                                         <Label htmlFor="trie-word">Entry Word</Label>
                                         <div className="relative">
@@ -82,33 +86,9 @@ export default function TriePage() {
                                         </div>
                                     )}
 
-                                    <Button variant="outline" className="w-full text-destructive hover:bg-destructive/10 border-destructive/20 mt-4" onClick={clear} disabled={isAnimating}>
-                                        <Trash2 className="h-4 w-4 mr-2" /> Clear Trie
+                                    <Button variant="outline" className="w-full text-destructive hover:bg-destructive/10 border-destructive/20 mt-auto" onClick={clear} disabled={isAnimating}>
+                                        <Trash2 className="h-4 w-4 mr-2" /> Clear Trie Tree
                                     </Button>
-                                </CardContent>
-                            </Card>
-
-                            <Card className="flex-1">
-                                <CardHeader>
-                                    <CardTitle className="text-sm font-medium">Visualization Legend</CardTitle>
-                                </CardHeader>
-                                <CardContent className="space-y-3">
-                                    <div className="flex items-center gap-2 text-sm">
-                                        <div className="h-3 w-3 rounded-full bg-muted border border-muted-foreground/30" />
-                                        <span>Root Node</span>
-                                    </div>
-                                    <div className="flex items-center gap-2 text-sm">
-                                        <div className="h-3 w-3 rounded-full bg-background border-primary/30" />
-                                        <span>Empty Node</span>
-                                    </div>
-                                    <div className="flex items-center gap-2 text-sm">
-                                        <div className="h-3 w-3 rounded-full bg-secondary border-primary/50" />
-                                        <span>Word Terminal</span>
-                                    </div>
-                                    <div className="flex items-center gap-2 text-sm">
-                                        <div className="h-3 w-3 rounded-full bg-primary" />
-                                        <span>Active Traversal</span>
-                                    </div>
                                 </CardContent>
                             </Card>
                         </div>
@@ -120,22 +100,22 @@ export default function TriePage() {
                 </TabsContent>
 
                 <TabsContent value="info">
-                    <div className="bg-card border rounded-xl p-8 prose prose-invert max-w-none">
-                        <h3 className="text-xl font-bold">What is a Trie?</h3>
+                    <div className="bg-card border rounded-xl p-8 prose prose-invert max-w-none mt-6">
+                        <h3 className="text-xl font-bold font-bold">What is a Trie?</h3>
                         <p>
-                            A **Trie** (derived from "retrieval") is a special type of tree used to store associative data structures. A trie is most commonly used to store strings, where each node represents a single character.
+                            A <span className="font-bold">Trie</span> (derived from "retrieval") is a special type of tree used to store associative data structures. A trie is most commonly used to store strings, where each node represents a single character.
                         </p>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 my-6">
                             <div className="bg-muted/50 p-6 rounded-xl border border-primary/10">
                                 <h4 className="font-bold text-primary mb-2">Efficiency</h4>
                                 <p className="text-sm">
-                                    Search complexity in a trie is **O(L)** where L is the length of the word being searched. This is independent of the number of words stored in the tree!
+                                    Search complexity in a trie is <span className="font-bold">O(L)</span> where L is the length of the word being searched. This is independent of the number of words stored in the tree!
                                 </p>
                             </div>
                             <div className="bg-muted/50 p-6 rounded-xl border border-primary/10">
                                 <h4 className="font-bold text-primary mb-2">Prefix Matching</h4>
                                 <p className="text-sm">
-                                    Tries are ideal for features like **autocomplete** or **spell checking** because they naturally group words with common prefixes.
+                                    Tries are ideal for features like <span className="font-bold">autocomplete</span> or <span className="font-bold">spell checking</span> because they naturally group words with common prefixes.
                                 </p>
                             </div>
                         </div>

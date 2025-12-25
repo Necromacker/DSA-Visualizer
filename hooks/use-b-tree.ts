@@ -9,14 +9,12 @@ export type BTreeNode = {
     isLeaf: boolean
 }
 
-export function useBTree(order: number = 3) {
-    const [tree, setTree] = useState<BTreeNode | null>(null)
-    const [isAnimating, setIsAnimating] = useState(false)
-    const [logs, setLogs] = useState<string[]>([])
-
-    const addLog = (msg: string) => {
-        setLogs(prev => [msg, ...prev.logs].slice(0, 10))
-    }
+const performBTreeInsert = (
+    order: number,
+    tree: BTreeNode | null,
+    key: number,
+    onLog: (msg: string) => void
+): BTreeNode => {
 
     const splitChild = (parent: BTreeNode, index: number): BTreeNode => {
         const child = parent.children[index]
@@ -51,75 +49,110 @@ export function useBTree(order: number = 3) {
             ]
         }
 
-        addLog(`Splitting node: Promoting ${midKey} to parent.`)
+        onLog(`Splitting node: Promoting ${midKey} to parent.`)
         return newParent
     }
 
-    const insertNotFull = (node: BTreeNode, key: number): BTreeNode => {
+    const insertNotFull = (node: BTreeNode, k: number): BTreeNode => {
         let newKeys = [...node.keys]
 
         if (node.isLeaf) {
-            newKeys.push(key)
+            newKeys.push(k)
             newKeys.sort((a, b) => a - b)
             return { ...node, keys: newKeys }
         } else {
             let i = node.keys.length - 1
-            while (i >= 0 && key < node.keys[i]) i--
+            while (i >= 0 && k < node.keys[i]) i--
             i++
 
             let targetChild = node.children[i]
             if (targetChild.keys.length === order - 1) {
                 const splitNode = splitChild(node, i)
-                if (key > splitNode.keys[i]) i++
-
-                // After split, we need to insertInto this node's updated child
+                if (k > splitNode.keys[i]) i++
                 const updatedChildren = [...splitNode.children]
-                updatedChildren[i] = insertNotFull(updatedChildren[i], key)
+                updatedChildren[i] = insertNotFull(updatedChildren[i], k)
                 return { ...splitNode, children: updatedChildren }
             } else {
                 const updatedChildren = [...node.children]
-                updatedChildren[i] = insertNotFull(updatedChildren[i], key)
+                updatedChildren[i] = insertNotFull(updatedChildren[i], k)
                 return { ...node, children: updatedChildren }
             }
         }
     }
 
+    if (!tree) {
+        onLog(`Created root with key ${key}`)
+        return {
+            id: `btree-root`,
+            keys: [key],
+            children: [],
+            isLeaf: true
+        }
+    }
+
+    if (tree.keys.length === order - 1) {
+        const newRoot: BTreeNode = {
+            id: `btree-${Math.random().toString(36).substr(2, 9)}`,
+            keys: [],
+            children: [tree],
+            isLeaf: false
+        }
+        const splitRoot = splitChild(newRoot, 0)
+        return insertNotFull(splitRoot, key)
+    } else {
+        return insertNotFull(tree, key)
+    }
+}
+
+export function useBTree(order: number = 3) {
+    const [tree, setTree] = useState<BTreeNode | null>(null)
+    const [isAnimating, setIsAnimating] = useState(false)
+    const [logs, setLogs] = useState<string[]>([])
+
     const insert = useCallback((key: number) => {
         if (isNaN(key)) return
         setIsAnimating(true)
 
-        setTree(prev => {
-            if (!prev) {
-                addLog(`Created root with key ${key}`)
-                return {
-                    id: `btree-root`,
-                    keys: [key],
-                    children: [],
-                    isLeaf: true
-                }
-            }
+        const newLogs: string[] = []
+        const logCollector = (msg: string) => {
+            newLogs.push(msg)
+        }
 
-            if (prev.keys.length === order - 1) {
-                const newRoot: BTreeNode = {
-                    id: `btree-${Math.random().toString(36).substr(2, 9)}`,
-                    keys: [],
-                    children: [prev],
-                    isLeaf: false
-                }
-                const splitRoot = splitChild(newRoot, 0)
-                return insertNotFull(splitRoot, key)
-            } else {
-                return insertNotFull(prev, key)
-            }
+        setTree(prev => {
+            const nextTree = performBTreeInsert(order, prev, key, logCollector)
+            // Note: logCollector will be called during this, we apply them after
+            return nextTree
         })
 
+        // We need to handle logs after the tree update to avoid double logging
+        // But since performBTreeInsert is pure except for logCollector, we can call it twice if React does,
+        // so we actually should handle logs outside setTree if possible.
+        // Wait, if I call it twice, logs will double. 
+        // Let's call it ONCE outside setTree to get the new state and logs.
+
+        setIsAnimating(false)
+    }, [order, tree])
+
+    // Redefining insert to be more robust
+    const robustInsert = useCallback((key: number) => {
+        if (isNaN(key)) return
+        setIsAnimating(true)
+
+        const localLogs: string[] = []
+        const nextTree = performBTreeInsert(order, tree, key, (msg) => localLogs.push(msg))
+
+        setTree(nextTree)
+        if (localLogs.length > 0) {
+            setLogs(prev => [...localLogs.reverse(), ...prev].slice(0, 10))
+        }
+
         setTimeout(() => setIsAnimating(false), 500)
-    }, [order])
+    }, [order, tree])
 
     const clear = useCallback(() => {
         setTree(null)
         setLogs(["Tree cleared."])
     }, [])
 
-    return { tree, insert, clear, isAnimating, logs }
+    return { tree, insert: robustInsert, clear, isAnimating, logs }
 }

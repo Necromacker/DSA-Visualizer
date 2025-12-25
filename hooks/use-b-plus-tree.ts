@@ -7,17 +7,15 @@ export type BPlusNode = {
     keys: number[]
     children: BPlusNode[]
     isLeaf: boolean
-    next?: string | null // Pointer to next leaf
+    next?: string | null
 }
 
-export function useBPlusTree(order: number = 3) {
-    const [tree, setTree] = useState<BPlusNode | null>(null)
-    const [isAnimating, setIsAnimating] = useState(false)
-    const [logs, setLogs] = useState<string[]>([])
-
-    const addLog = (msg: string) => {
-        setLogs(prev => [msg, ...prev.logs].slice(0, 10))
-    }
+const performBPlusInsert = (
+    order: number,
+    tree: BPlusNode | null,
+    key: number,
+    onLog: (msg: string) => void
+): BPlusNode => {
 
     const splitLeaf = (parent: BPlusNode, index: number): BPlusNode => {
         const child = parent.children[index]
@@ -25,8 +23,8 @@ export function useBPlusTree(order: number = 3) {
         const midKey = child.keys[midIndex]
 
         const newNode: BPlusNode = {
-            id: `bp-leaf-${Math.random().toString(36).substr(2, 9)}`,
-            keys: child.keys.slice(midIndex), // In B+, the midKey stays in the right leaf!
+            id: `bp-leaf-${Math.random().toString(36).substring(2, 9)}`,
+            keys: child.keys.slice(midIndex),
             children: [],
             isLeaf: true,
             next: child.next
@@ -53,7 +51,7 @@ export function useBPlusTree(order: number = 3) {
             ]
         }
 
-        addLog(`Splitting leaf: Key ${midKey} copied to index.`)
+        onLog(`Splitting leaf: Key ${midKey} copied to index.`)
         return newParent
     }
 
@@ -63,7 +61,7 @@ export function useBPlusTree(order: number = 3) {
         const midKey = child.keys[midIndex]
 
         const newNode: BPlusNode = {
-            id: `bp-int-${Math.random().toString(36).substr(2, 9)}`,
+            id: `bp-int-${Math.random().toString(36).substring(2, 9)}`,
             keys: child.keys.slice(midIndex + 1),
             children: child.children.slice(midIndex + 1),
             isLeaf: false
@@ -90,72 +88,82 @@ export function useBPlusTree(order: number = 3) {
             ]
         }
 
-        addLog(`Splitting internal node: ${midKey} promoted.`)
+        onLog(`Splitting internal node: ${midKey} promoted.`)
         return newParent
     }
 
-    const insertNotFull = (node: BPlusNode, key: number): BPlusNode => {
-        let newKeys = [...node.keys]
-
+    const insertNotFull = (node: BPlusNode, k: number): BPlusNode => {
+        const newKeys = [...node.keys]
         if (node.isLeaf) {
-            if (!newKeys.includes(key)) {
-                newKeys.push(key)
+            if (!newKeys.includes(k)) {
+                newKeys.push(k)
                 newKeys.sort((a, b) => a - b)
             }
             return { ...node, keys: newKeys }
         } else {
             let i = node.keys.length - 1
-            while (i >= 0 && key < node.keys[i]) i--
+            while (i >= 0 && k < node.keys[i]) i--
             i++
 
             let targetChild = node.children[i]
-            if (targetChild.keys.length === order) { // Simple overflow check
+            if (targetChild.keys.length === order) {
                 const splitNode = targetChild.isLeaf ? splitLeaf(node, i) : splitInternal(node, i)
-                if (key >= splitNode.keys[i]) i++
-
+                if (k >= splitNode.keys[i]) i++
                 const updatedChildren = [...splitNode.children]
-                updatedChildren[i] = insertNotFull(updatedChildren[i], key)
+                updatedChildren[i] = insertNotFull(updatedChildren[i], k)
                 return { ...splitNode, children: updatedChildren }
             } else {
                 const updatedChildren = [...node.children]
-                updatedChildren[i] = insertNotFull(updatedChildren[i], key)
+                updatedChildren[i] = insertNotFull(updatedChildren[i], k)
                 return { ...node, children: updatedChildren }
             }
         }
     }
 
+    if (!tree) {
+        onLog(`Created root leaf with key ${key}`)
+        return {
+            id: `bp-root`,
+            keys: [key],
+            children: [],
+            isLeaf: true,
+            next: null
+        }
+    }
+
+    if (tree.keys.length === order) {
+        const newRoot: BPlusNode = {
+            id: `bp-${Math.random().toString(36).substring(2, 9)}`,
+            keys: [],
+            children: [tree],
+            isLeaf: false
+        }
+        const splitRoot = tree.isLeaf ? splitLeaf(newRoot, 0) : splitInternal(newRoot, 0)
+        return insertNotFull(splitRoot, key)
+    } else {
+        return insertNotFull(tree, key)
+    }
+}
+
+export function useBPlusTree(order: number = 3) {
+    const [tree, setTree] = useState<BPlusNode | null>(null)
+    const [isAnimating, setIsAnimating] = useState(false)
+    const [logs, setLogs] = useState<string[]>([])
+
     const insert = useCallback((key: number) => {
         if (isNaN(key)) return
         setIsAnimating(true)
 
-        setTree(prev => {
-            if (!prev) {
-                addLog(`Created root leaf with key ${key}`)
-                return {
-                    id: `bp-root`,
-                    keys: [key],
-                    children: [],
-                    isLeaf: true,
-                    next: null
-                }
-            }
+        const localLogs: string[] = []
+        const nextTree = performBPlusInsert(order, tree, key, (msg) => localLogs.push(msg))
 
-            if (prev.keys.length === order) {
-                const newRoot: BPlusNode = {
-                    id: `bp-${Math.random().toString(36).substr(2, 9)}`,
-                    keys: [],
-                    children: [prev],
-                    isLeaf: false
-                }
-                const splitRoot = prev.isLeaf ? splitLeaf(newRoot, 0) : splitInternal(newRoot, 0)
-                return insertNotFull(splitRoot, key)
-            } else {
-                return insertNotFull(prev, key)
-            }
-        })
+        setTree(nextTree)
+        if (localLogs.length > 0) {
+            setLogs(prev => [...localLogs.reverse(), ...prev].slice(0, 10))
+        }
 
         setTimeout(() => setIsAnimating(false), 500)
-    }, [order])
+    }, [order, tree])
 
     const clear = useCallback(() => {
         setTree(null)

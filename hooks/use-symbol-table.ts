@@ -1,77 +1,57 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect } from "react"
 
 export type SymbolEntry = {
     id: string
     name: string
     type: string
-    scope: string
-    level: number
 }
 
 export type SymbolTableState = {
     entries: SymbolEntry[]
-    currentScope: string
-    scopeLevel: number
     logs: string[]
     error: string | null
     highlightedId: string | null
 }
 
 export function useSymbolTable() {
+    // Basic state
     const [state, setState] = useState<SymbolTableState>({
         entries: [],
-        currentScope: "global",
-        scopeLevel: 0,
-        logs: ["Symbol Table Initialized: Global scope created."],
+        logs: ["Symbol Table Initialized."],
         error: null,
         highlightedId: null
     })
 
-    const addLog = (msg: string) => {
-        setState(prev => ({
-            ...prev,
-            logs: [msg, ...prev.logs].slice(0, 10),
-            error: null
-        }))
-    }
-
-    const setError = (msg: string) => {
-        setState(prev => ({
-            ...prev,
-            error: msg,
-            logs: [`Error: ${msg}`, ...prev.logs].slice(0, 10)
-        }))
-    }
+    // To prevent hydration issues with random IDs or initial mismatch
+    const [isMounted, setIsMounted] = useState(false)
+    useEffect(() => setIsMounted(true), [])
 
     const insert = useCallback((name: string, type: string) => {
         setState(prev => {
-            // Check for duplicate in current scope
-            const duplicate = prev.entries.find(
-                e => e.name === name && e.level === prev.scopeLevel
-            )
+            const duplicate = prev.entries.find(e => e.name === name)
 
             if (duplicate) {
                 return {
                     ...prev,
-                    error: `Duplicate declaration: '${name}' already exists in scope '${prev.currentScope}'`,
+                    error: `Duplicate declaration: '${name}' already exists.`,
                     logs: [`Error: Duplicate declaration of '${name}'`, ...prev.logs].slice(0, 10)
                 }
             }
 
             const newEntry: SymbolEntry = {
-                id: Math.random().toString(36).substr(2, 9),
+                // Use a non-random ID for initial or simple increment if needed, 
+                // but Math.random here is fine as it's a client event.
+                id: `id-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
                 name,
-                type,
-                scope: prev.currentScope,
-                level: prev.scopeLevel
+                type
             }
 
             return {
                 ...prev,
                 entries: [...prev.entries, newEntry],
-                logs: [`Inserted '${name}' (${type}) into '${prev.currentScope}' scope.`, ...prev.logs].slice(0, 10),
+                logs: [`Inserted '${name}' (${type}) into table.`, ...prev.logs].slice(0, 10),
                 error: null,
                 highlightedId: newEntry.id
             }
@@ -80,8 +60,7 @@ export function useSymbolTable() {
 
     const lookup = useCallback((name: string) => {
         setState(prev => {
-            // Find the most recent (highest level) match
-            const entry = [...prev.entries].reverse().find(e => e.name === name)
+            const entry = prev.entries.find(e => e.name === name)
 
             if (!entry) {
                 return {
@@ -95,41 +74,7 @@ export function useSymbolTable() {
             return {
                 ...prev,
                 highlightedId: entry.id,
-                logs: [`Lookup: '${name}' found in '${entry.scope}' scope.`, ...prev.logs].slice(0, 10),
-                error: null
-            }
-        })
-    }, [])
-
-    const enterScope = useCallback((name: string) => {
-        setState(prev => ({
-            ...prev,
-            currentScope: name,
-            scopeLevel: prev.scopeLevel + 1,
-            logs: [`Entering scope '${name}' (Level ${prev.scopeLevel + 1})`, ...prev.logs].slice(0, 10),
-            error: null
-        }))
-    }, [])
-
-    const exitScope = useCallback(() => {
-        setState(prev => {
-            if (prev.scopeLevel === 0) {
-                return {
-                    ...prev,
-                    error: "Cannot exit global scope",
-                    logs: ["Error: Already at root scope.", ...prev.logs].slice(0, 10)
-                }
-            }
-
-            // In some implementations, exiting scope removes local variables
-            const newEntries = prev.entries.filter(e => e.level < prev.scopeLevel)
-
-            return {
-                ...prev,
-                entries: newEntries,
-                currentScope: prev.scopeLevel === 1 ? "global" : "local", // Simple logic for demo
-                scopeLevel: prev.scopeLevel - 1,
-                logs: [`Exited scope. Local variables cleared.`, ...prev.logs].slice(0, 10),
+                logs: [`Lookup: '${name}' found.`, ...prev.logs].slice(0, 10),
                 error: null
             }
         })
@@ -138,8 +83,6 @@ export function useSymbolTable() {
     const clear = useCallback(() => {
         setState({
             entries: [],
-            currentScope: "global",
-            scopeLevel: 0,
             logs: ["Symbol Table Cleared."],
             error: null,
             highlightedId: null
@@ -150,8 +93,7 @@ export function useSymbolTable() {
         state,
         insert,
         lookup,
-        enterScope,
-        exitScope,
-        clear
+        clear,
+        isMounted
     }
 }

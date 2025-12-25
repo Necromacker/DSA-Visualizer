@@ -9,6 +9,10 @@ export type TrieNode = {
     isEndOfWord: boolean
 }
 
+// Helper to generate stable-ish IDs that won't cause hydration mismatches
+// or use a simple counter if we can ensure it starts same on client/server.
+let trieIdCounter = 0;
+
 export function useTrie() {
     const [root, setRoot] = useState<TrieNode>({
         id: "trie-root",
@@ -24,7 +28,16 @@ export function useTrie() {
         setIsAnimating(true)
         setHighlightedPath([])
 
-        const newRoot = { ...root }
+        // Deep clone the tree to avoid direct mutation
+        const deepClone = (node: TrieNode): TrieNode => {
+            const clonedChildren: { [key: string]: TrieNode } = {}
+            for (const key in node.children) {
+                clonedChildren[key] = deepClone(node.children[key])
+            }
+            return { ...node, children: clonedChildren }
+        }
+
+        const newRoot = deepClone(root)
         let curr = newRoot
         const path: string[] = ["trie-root"]
 
@@ -32,7 +45,7 @@ export function useTrie() {
             const char = word[i].toLowerCase()
             if (!curr.children[char]) {
                 curr.children[char] = {
-                    id: `trie-${Math.random().toString(36).substr(2, 9)}`,
+                    id: `trie-${char}-${Date.now()}-${i}`,
                     char,
                     children: {},
                     isEndOfWord: false

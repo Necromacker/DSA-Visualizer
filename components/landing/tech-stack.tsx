@@ -41,10 +41,10 @@ export const TechStack = () => (
             <div className="flex gap-0 flex-col justify-between p-6 border rounded-md">
               <Gauge className="w-4 h-4 mb-10 text-primary" />
               <h2 className="text-2xl tracking-tighter max-w-xl text-left font-regular">
-                Animations
+                Gsap
               </h2>
               <p className="text-base leading-relaxed tracking-tight text-muted-foreground max-w-xl text-left">
-                Smooth transitions with Framer Motion
+                High-performance, timeline-based animations with GreenSock (GSAP)
               </p>
             </div>
             <div className="flex gap-0 flex-col justify-between p-6 border rounded-md">

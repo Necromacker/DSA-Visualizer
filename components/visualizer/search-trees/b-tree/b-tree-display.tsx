@@ -39,7 +39,7 @@ export function BTreeDisplay({ tree }: BTreeDisplayProps) {
                 reactFlowInstance.fitView({
                     padding: 0.2,
                     duration: 400,
-                    maxZoom: 1.5,
+                    maxZoom: 1.2,
                 })
             }, 50)
         }
@@ -62,10 +62,9 @@ export function BTreeDisplay({ tree }: BTreeDisplayProps) {
             level: number = 0,
             parentId?: string
         ) => {
-            // Calculate horizontal spacing based on node width and total possible children
-            const baseSpacing = 150
-            const spacing = Math.pow(2.2, Math.max(0, 3 - level)) * baseSpacing
-            const verticalSpacing = 120
+            const baseSpacing = 100 // Reduced from 150
+            const spacing = Math.pow(2.0, Math.max(0, 3 - level)) * baseSpacing // Reduced multiplier
+            const verticalSpacing = 100 // Reduced from 120
 
             newNodes.push({
                 id: node.id,
@@ -82,7 +81,7 @@ export function BTreeDisplay({ tree }: BTreeDisplayProps) {
                     id: `${parentId}->${node.id}`,
                     source: parentId,
                     target: node.id,
-                    style: { stroke: 'hsl(var(--primary))', strokeWidth: 2, opacity: 0.5 },
+                    style: { stroke: 'hsl(var(--primary))', strokeWidth: 1.5, opacity: 0.4 }, // Reduced strokeWidth
                 })
             }
 

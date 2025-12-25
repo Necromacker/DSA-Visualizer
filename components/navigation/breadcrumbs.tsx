@@ -34,17 +34,9 @@ const routes = {
     name: "Infix to Postfix",
     path: "/visualizer/stack-applications",
   },
-  "/visualizer/queue-applications": {
-    name: "Message Queue",
-    path: "/visualizer/queue-applications",
-  },
   "/visualizer/linked-list": {
     name: "Linked List",
     path: "/visualizer/linked-list",
-  },
-  "/visualizer/polynomial": {
-    name: "Polynomial Multiplication",
-    path: "/visualizer/polynomial",
   },
   "/visualizer/binary-tree": {
     name: "Binary Tree",
